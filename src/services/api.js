@@ -13,9 +13,21 @@ const api = axios.create({
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
+    const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
+    console.log('[API_REQUEST]', {
+      method: (config.method || 'GET').toUpperCase(),
+      url: fullUrl,
+      hasAuth: Boolean(config.headers?.Authorization),
+      contentType: config.headers?.['Content-Type'] || config.headers?.['content-type'],
+      timeoutMs: config.timeout,
+    });
     return config;
   },
   (error) => {
+    console.error('[API_REQUEST_ERROR]', {
+      message: error?.message,
+      code: error?.code,
+    });
     return Promise.reject(error);
   }
 );
@@ -24,6 +36,20 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const requestUrl = `${error?.config?.baseURL || ''}${error?.config?.url || ''}`;
+    console.error('[API_RESPONSE_ERROR]', {
+      message: error?.message,
+      code: error?.code,
+      method: (error?.config?.method || 'GET').toUpperCase(),
+      url: requestUrl,
+      status: error?.response?.status,
+      statusText: error?.response?.statusText,
+      responseData: error?.response?.data,
+      requestSent: Boolean(error?.request),
+      origin: window.location.origin,
+      apiBaseUrl: API_BASE_URL,
+    });
+
     if (error.response) {
       // Server responded with error
       throw new Error(error.response.data?.error || ERROR_MESSAGES.SERVER_ERROR);
